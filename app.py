@@ -79,7 +79,7 @@ if botao_buscar:
         st.warning("⚠️ Por favor, digite um termo para pesquisar.")
     else:
         st.info(f"🔄 Consultando bases indexadas para: **'{termo_busca}'**...")
-        url = f"https://api.openalex.org/works?search={termo_busca}&filter=type:article&per_page=15"
+        url = url = f"https://api.openalex.org/works?search={termo_busca}&filter=type:article&per_page=15&mailto=revista@estrabao.press"
         
         try:
             resposta = requests.get(url)
