@@ -154,6 +154,17 @@ if botao_buscar:
                         mime="text/csv",
                         type="primary"
                     )
-                        
+
+                    # --- CRÉDITOS E CITAÇÃO ---
+                   st.sidebar.markdown("---")
+                   st.sidebar.markdown("### 📌 Como citar esta ferramenta")
+                   st.sidebar.info("""
+                  **RIBEIRO, E. A. W.** *Busca Werneckiana do Saber: Motor de busca metodológica cruzada (Local-Global).* Versão 1.0. 2026. 
+                  Web App. Disponível em: [ https://buscadorwerneckiano.streamlit.app/]. 
+                  DOI: [10.5281/zenodo.21301731] 
+                  """)
+
+                 st.sidebar.markdown("🔒 *Registro INPI: BR 51 2026 XXXXXX-X*")
+        
         except Exception as e:
             st.error(f"Erro ao conectar com as bases de dados: {e}")
