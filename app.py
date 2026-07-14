@@ -60,7 +60,6 @@ escopo = st.sidebar.radio("Selecione o Eixo:", ("Diálogo Local-Global (Completo
 st.sidebar.markdown("---")
 st.sidebar.markdown("**Métricas de Impacto (SJR)**")
 
-# Agora as caixinhas guardam valores que o código vai respeitar
 exibir_q1 = st.sidebar.checkbox("Exibir Q1", value=True)
 exibir_q2 = st.sidebar.checkbox("Exibir Q2", value=True)
 exibir_q3 = st.sidebar.checkbox("Exibir Q3", value=True)
@@ -94,17 +93,19 @@ if botao_buscar:
     else:
         st.info(f"🔄 Consultando bases indexadas e filtrando resultados para: **'{termo_busca}'**...")
         
-        # Aumentamos a rede para 100 artigos para ter volume suficiente após o corte rigoroso
-        url = f"https://api.openalex.org/works?search={termo_busca}&filter=type:article&per_page=100"
+        # URL blindada com o e-mail fixado diretamente no parâmetro mailto para forçar a via expressa
+        url = f"https://api.openalex.org/works?search={termo_busca}&filter=type:article&per_page=100&mailto=revista@estrabao.press"
         
         cabecalho = {
-            "User-Agent": "BuscaWerneckiana/1.1 (mailto:revista@estrabao.press)"
+            "User-Agent": "BuscaWerneckiana/1.2 (mailto:revista@estrabao.press)"
         }
         
         try:
             resposta = requests.get(url, headers=cabecalho)
             
-            if resposta.status_code != 200:
+            if resposta.status_code == 429:
+                st.error("⏳ A base de dados global está congestionada no momento (Erro 429). Aguarde cerca de 5 minutos e tente novamente.")
+            elif resposta.status_code != 200:
                 st.error(f"A base de dados bloqueou o acesso temporariamente. Código do erro: {resposta.status_code}")
             else:
                 dados = resposta.json()
@@ -117,17 +118,14 @@ if botao_buscar:
                     artigos_exibidos = 0
                     
                     for artigo in resultados:
-                        # Extração Básica
                         primary_location = artigo.get("primary_location", {})
                         source = primary_location.get("source", {}) if primary_location else {}
                         issn_l = source.get("issn_l", "") if source else ""
                         nome_revista = source.get("display_name", "Revista não identificada") if source else "Revista não identificada"
                         
-                        # Verificação de Quartil (Global)
                         quartil = mapear_quartil_real(issn_l, df_sjr)
                         is_sjr = quartil not in ["Não Indexado", "Sem SJR", "Erro de Leitura"]
                         
-                        # Verificação SciELO (Local)
                         is_scielo = False
                         for loc in artigo.get("locations", []):
                             if loc and loc.get("source"):
@@ -137,26 +135,16 @@ if botao_buscar:
                                     is_scielo = True
                                     break
                         
-                        # ----------------------------------------------------
-                        # O "LEÃO DE CHÁCARA": APLICANDO OS FILTROS DA INTERFACE
-                        # ----------------------------------------------------
-                        
-                        # 1. Filtro de Eixo
-                        if escopo == "Apenas Global" and not is_sjr:
-                            continue
-                        if escopo == "Apenas Local" and not is_scielo:
-                            continue
-                        if escopo == "Diálogo Local-Global (Completo)" and not (is_sjr or is_scielo):
-                            continue
+                        if escopo == "Apenas Global" and not is_sjr: continue
+                        if escopo == "Apenas Local" and not is_scielo: continue
+                        if escopo == "Diálogo Local-Global (Completo)" and not (is_sjr or is_scielo): continue
                             
-                        # 2. Filtro de Quartil (só avalia se o artigo for global)
                         if is_sjr:
                             if quartil == "Q1" and not exibir_q1: continue
                             if quartil == "Q2" and not exibir_q2: continue
                             if quartil == "Q3" and not exibir_q3: continue
                             if quartil == "Q4" and not exibir_q4: continue
                             
-                        # Se passou por todos os filtros, preparamos os dados para exibir
                         artigos_exibidos += 1
                         
                         titulo = artigo.get("title", "Título não informado")
@@ -196,11 +184,10 @@ if botao_buscar:
                                 st.markdown(f"[🔗 Acessar Artigo Original]({doi})")
                             st.markdown("---")
                     
-                    # Finalização
                     if artigos_exibidos == 0:
                         st.warning("Nenhum artigo passou pelos filtros metodológicos rigorosos. Tente ampliar os termos de busca.")
                     else:
-                        st.success(f"✅ {artigos_exibidos} artigos aprovados pelos filtros! Role até o final para exportar a planilha.")
+                        st.success(f"✅ {artigos_exibidos} artigos aprovados! Role até o final para exportar a planilha.")
                         
                         df_export = pd.DataFrame(dados_exportacao)
                         csv = df_export.to_csv(index=False, sep=';', encoding='utf-8-sig')
